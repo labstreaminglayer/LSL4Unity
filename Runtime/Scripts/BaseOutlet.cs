@@ -45,7 +45,15 @@ namespace LSL4Unity.Utils
             hash.Append(StreamType);
             hash.Append(moment.ToString());
             if (UniqueFromInstanceId)
+            {
+                // Unity 6000.5 turns GetInstanceID into a compile error. GetEntityId replaces it.
+#if UNITY_6000_5_OR_NEWER
+                var entityId = gameObject.GetEntityId();
+                hash.Append(ref entityId);
+#else
                 hash.Append(gameObject.GetInstanceID());
+#endif
+            }
             ExtendHash(hash);
 
             double dataRate = IrregularRate ? LSL.LSL.IRREGULAR_RATE : LSLCommon.GetSamplingRateFor(moment);

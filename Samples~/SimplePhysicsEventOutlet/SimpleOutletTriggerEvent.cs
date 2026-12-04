@@ -22,13 +22,22 @@ namespace LSL4Unity.Samples.SimplePhysicsEvent
         string StreamType = "Markers";
         private StreamOutlet outlet;
         private string[] sample = {""};
+        private string objectId;
 
         void Start()
         {
             var hash = new Hash128();
             hash.Append(StreamName);
             hash.Append(StreamType);
+            // Unity 6000.5 turns GetInstanceID into a compile error. GetEntityId replaces it.
+#if UNITY_6000_5_OR_NEWER
+            var entityId = gameObject.GetEntityId();
+            hash.Append(ref entityId);
+            objectId = entityId.ToString();
+#else
             hash.Append(gameObject.GetInstanceID());
+            objectId = gameObject.GetInstanceID().ToString();
+#endif
             StreamInfo streamInfo = new StreamInfo(StreamName, StreamType, 1, LSL.LSL.IRREGULAR_RATE,
                 channel_format_t.cf_string, hash.ToString());
             outlet = new StreamOutlet(streamInfo);
@@ -38,7 +47,7 @@ namespace LSL4Unity.Samples.SimplePhysicsEvent
         {
             if (outlet != null)
             {
-                sample[0] = "TriggerEnter " + gameObject.GetInstanceID();
+                sample[0] = "TriggerEnter " + objectId;
                 // Debug.Log(sample[0]);
                 outlet.push_sample(sample);
             }
@@ -48,7 +57,7 @@ namespace LSL4Unity.Samples.SimplePhysicsEvent
         {
             if (outlet != null)
             {
-                sample[0] = "TriggerExit " + gameObject.GetInstanceID();
+                sample[0] = "TriggerExit " + objectId;
                 // Debug.Log(sample[0]);
                 outlet.push_sample(sample);
             }
