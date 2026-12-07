@@ -26,11 +26,34 @@ This option is preferred if this package will be a dependency of another package
 
 Edit `<your project folder>/Packages/manifest.json` and [add the following to your dependencies section](https://docs.unity3d.com/2020.3/Documentation/Manual/upm-git.html):
 
-`"com.LSL.LSL4Unity": "https://github.com/labstreaminglayer/LSL4Unity.git"`
+`"com.labstreaminglayer.lsl4unity": "https://github.com/labstreaminglayer/LSL4Unity.git"`
 
-### (Future) Option 3 - Using OpenUPM
+Append `#<tag or commit hash>` to the URL to pin a version.
 
-TODO - https://openupm.com/docs/
+### Option 3 - Using OpenUPM
+
+[OpenUPM](https://openupm.com/packages/com.labstreaminglayer.lsl4unity/) serves tagged releases of this package from a scoped registry. With [openupm-cli](https://openupm.com/docs/getting-started-cli.html) installed, run this in your project folder:
+
+`openupm add com.labstreaminglayer.lsl4unity`
+
+Without the CLI, add the registry and the package to `<your project folder>/Packages/manifest.json`:
+
+```json
+{
+  "scopedRegistries": [
+    {
+      "name": "package.openupm.com",
+      "url": "https://package.openupm.com",
+      "scopes": ["com.labstreaminglayer.lsl4unity"]
+    }
+  ],
+  "dependencies": {
+    "com.labstreaminglayer.lsl4unity": "1.16.0"
+  }
+}
+```
+
+OpenUPM builds a version for each Git tag whose version matches the `version` field in `package.json`, for example `v1.16.0`.
 
 ## Using LSL4Unity
 
