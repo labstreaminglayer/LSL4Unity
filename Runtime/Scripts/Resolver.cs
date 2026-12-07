@@ -49,7 +49,7 @@ namespace LSL4Unity.Utils
 
             (streamName == "" || i.name().Equals(streamName)) &&
             (streamType == "" || i.type().Equals(streamType)) &&
-            (hostName == "" || i.type().Equals(hostName))
+            (hostName == "" || i.hostname().Equals(hostName))
             );
 
             if (result.Any())
