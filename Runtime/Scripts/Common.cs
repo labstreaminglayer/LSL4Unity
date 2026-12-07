@@ -25,15 +25,26 @@ namespace LSL4Unity.Utils
 
             if (moment == MomentForSampling.Update || moment == MomentForSampling.LateUpdate)
             {
-                if (Application.targetFrameRate == DEFAULT_PLATTFORM_SPECIFIC_FRAMERATE && !setRefreshRateToDisplay)
-                    throw new InvalidOperationException("When using Update or LateUpdate as sampling moment - specify a target frameRate");
-                else if (setRefreshRateToDisplay)
+                // Keep a frame rate that the application already set.
+                if (Application.targetFrameRate <= 0)
                 {
+                    if (!setRefreshRateToDisplay)
+                        throw new InvalidOperationException("When using Update or LateUpdate as sampling moment - specify a target frameRate");
+#if UNITY_2022_2_OR_NEWER
+                    int refreshRate = (int)Math.Round(Screen.currentResolution.refreshRateRatio.value);
+#else
+                    int refreshRate = Screen.currentResolution.refreshRate;
+#endif
+                    if (refreshRate <= 0)
+                    {
+                        Debug.LogWarning("Display refresh rate is unknown. Declaring an irregular sampling rate.");
+                        return 0;
+                    }
                     Debug.LogWarning("Application.targetFrameRate get set to Screen.currentResolution.refreshRate!");
-                    Application.targetFrameRate = Screen.currentResolution.refreshRate;
+                    Application.targetFrameRate = refreshRate;
                 }
 
-               samplingRateInHertz = 1 / Application.targetFrameRate;
+                samplingRateInHertz = Application.targetFrameRate;
             }
             
             return samplingRateInHertz;
