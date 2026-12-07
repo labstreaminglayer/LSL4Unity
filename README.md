@@ -84,4 +84,10 @@ Unity -batchmode -projectPath <project> -runTests -testPlatform EditMode -testRe
 Unity -batchmode -projectPath <project> -runTests -testPlatform PlayMode -testResults playmode.xml
 ```
 
+The tests in `Tests/Runtime` also run in a player. This checks the native calls under IL2CPP, which marshals them differently from the Editor. Save `{ "scriptingBackend": "IL2CPP" }` as `il2cpp.json` and run, with the build target of your platform:
+
+```
+Unity -batchmode -projectPath <project> -runTests -testPlatform StandaloneWindows64 -testSettingsFile il2cpp.json -testResults player.xml
+```
+
 The tests create short-lived LSL streams whose names start with `lsl4unity`. Other LSL applications on the network can see these streams while the tests run.

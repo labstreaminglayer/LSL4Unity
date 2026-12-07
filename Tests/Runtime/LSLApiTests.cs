@@ -5,6 +5,7 @@ using NUnit.Framework;
 namespace LSL4Unity.Tests
 {
     // Round trips through the liblsl wrapper in Runtime/LSL.cs.
+    // These tests sit in the Play Mode assembly so that they also run in players. IL2CPP players marshal P/Invoke calls differently from the Editor.
     public class LSLApiTests
     {
         // An outlet and a connected inlet for one test stream.
