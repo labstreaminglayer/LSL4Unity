@@ -68,8 +68,15 @@ namespace LSL4Unity.Utils
         {
             // We don't bother checking the resolver unless we have any registered callbacks.
             //  This gives other objects time to setup and register before streams go into knownStreams!
-            while (Resolve)
+            // Keep polling while nobody is subscribed, so that objects that subscribe later still get callbacks.
+            while (true)
             {
+                if (!Resolve)
+                {
+                    yield return new WaitForSecondsRealtime(0.1f);
+                    continue;
+                }
+
                 var results = resolver.results();
 
                 foreach (var item in knownStreams)
@@ -97,7 +104,6 @@ namespace LSL4Unity.Utils
 
                 yield return new WaitForSecondsRealtime(0.1f);
             }
-            yield return null;
         }
     }
 }
