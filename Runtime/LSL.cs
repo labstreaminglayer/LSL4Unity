@@ -196,7 +196,7 @@ namespace LSL
                     case -1: throw new TimeoutException("The operation failed due to a timeout.");
                     case -2: throw new LostException("The stream has been lost.");
                     case -3: throw new ArgumentException("An argument was incorrectly specified (e.g., wrong format or wrong length).");
-                    case -4: throw new InternalException("An internal internal error has occurred.");
+                    case -4: throw new InternalException("An internal error has occurred.");
                     default: throw new Exception("An unknown error has occurred.");
                 }
         }
@@ -869,9 +869,9 @@ namespace LSL
      */
     public class LostException : System.Exception
     {
-        public LostException(string message = "", System.Exception inner = null) { }
+        public LostException(string message = "", System.Exception inner = null) : base(message, inner) { }
         protected LostException(System.Runtime.Serialization.SerializationInfo info,
-            System.Runtime.Serialization.StreamingContext context)
+            System.Runtime.Serialization.StreamingContext context) : base(info, context)
         { }
     }
 
@@ -880,9 +880,9 @@ namespace LSL
      */
     public class InternalException : System.Exception
     {
-        public InternalException(string message = "", System.Exception inner = null) { }
+        public InternalException(string message = "", System.Exception inner = null) : base(message, inner) { }
         protected InternalException(System.Runtime.Serialization.SerializationInfo info,
-            System.Runtime.Serialization.StreamingContext context)
+            System.Runtime.Serialization.StreamingContext context) : base(info, context)
         { }
     }
     #endregion
