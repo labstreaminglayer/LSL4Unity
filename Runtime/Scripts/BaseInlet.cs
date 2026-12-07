@@ -68,6 +68,9 @@ namespace LSL4Unity.Utils
 
             Debug.Log(string.Format("LSL Stream {0} found for {1}", stream_info.name(), name));
 
+            // Close the inlet of a previous stream. Otherwise it keeps its connection until the garbage collector finalizes it.
+            if (inlet != null)
+                inlet.Dispose();
             inlet = new StreamInlet(stream_info);
             int buf_samples = (int)Mathf.Ceil((float)(inlet.info().nominal_srate() * maxChunkDuration));
             int nChannels = inlet.info().channel_count();
@@ -185,6 +188,21 @@ namespace LSL4Unity.Utils
             yield return new WaitForEndOfFrame();
             pullChunk();
             yield return null;
+        }
+
+        protected virtual void OnDestroy()
+        {
+            // The Resolver can outlive this object. Unsubscribe so that it does not call into a destroyed object.
+            if (resolver != null)
+            {
+                resolver.OnStreamFound -= AStreamIsFound;
+                resolver.OnStreamLost -= AStreamGotLost;
+            }
+            if (inlet != null)
+            {
+                inlet.Dispose();
+                inlet = null;
+            }
         }
     }
 
