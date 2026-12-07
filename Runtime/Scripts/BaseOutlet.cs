@@ -78,7 +78,9 @@ namespace LSL4Unity.Utils
 
         protected virtual void Update()
         {
-            if (outlet != null)
+            // BuildSample may have side effects, so only call it for the moments handled here.
+            bool handledHere = moment == MomentForSampling.Update || moment == MomentForSampling.EndOfFrame;
+            if (handledHere && outlet != null)
             {
                 if (BuildSample())
                 {
