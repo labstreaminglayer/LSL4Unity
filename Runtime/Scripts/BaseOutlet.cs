@@ -54,7 +54,7 @@ namespace LSL4Unity.Utils
                 hash.Append(gameObject.GetInstanceID());
 #endif
             }
-            ExtendHash(hash);
+            ExtendHash(ref hash);
 
             double dataRate = IrregularRate ? LSL.LSL.IRREGULAR_RATE : LSLCommon.GetSamplingRateFor(moment);
             StreamInfo streamInfo = new StreamInfo(StreamName, StreamType, ChannelCount, dataRate, Format, hash.ToString());
@@ -68,7 +68,10 @@ namespace LSL4Unity.Utils
             outlet = new StreamOutlet(streamInfo);
         }
 
-        // Override to extend hash
+        // Override to add values to the source_id hash. Hash128 is a struct, so append to the ref parameter.
+        protected virtual void ExtendHash(ref Hash128 hash) { }
+
+        [System.Obsolete("Hash128 is a struct, so values appended in this override never reached the source_id. Override ExtendHash(ref Hash128) instead.")]
         protected virtual void ExtendHash(Hash128 hash) { }
 
         protected abstract bool BuildSample();

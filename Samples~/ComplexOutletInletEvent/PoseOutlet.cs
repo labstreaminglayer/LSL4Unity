@@ -52,7 +52,7 @@ namespace LSL4Unity.Samples.Complex
             }
         }
 
-        protected override void ExtendHash(Hash128 hash)
+        protected override void ExtendHash(ref Hash128 hash)
         {
             hash.Append(transformFormat.ToString());
         }
