@@ -39,7 +39,11 @@ namespace LSL4Unity.Utils
         /// </summary>
         protected virtual void registerAndLookUpStream()
         {
+#if UNITY_2023_1_OR_NEWER
+            resolver = FindAnyObjectByType<Resolver>();
+#else
             resolver = FindObjectOfType<Resolver>();
+#endif
             if (resolver == null)
             {
                 resolver = gameObject.AddComponent<Resolver>();

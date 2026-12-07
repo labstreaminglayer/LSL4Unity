@@ -18,6 +18,8 @@ namespace LSL4Unity.Utils
     /// </summary>
     public class Resolver : MonoBehaviour
     {
+        // StreamInfo wraps a native handle, so Unity cannot serialize this list.
+        [System.NonSerialized]
         public List<StreamInfo> knownStreams = new List<StreamInfo>();
         // public List<StreamInfoWrapper> knownStreams = new List<StreamInfoWrapper>;
 
