@@ -89,3 +89,28 @@ Thus the cube should move the same as the capsule, except delayed by the capsule
 
 A plane changes its colours occassionally (every ~3.4 seconds). The colour change events also stream out a marker string of the new colour.
 The marker is sent out using WaitForEndOfFrame, so its timestamp should be as close as possible to the actual colour change on-screen.
+
+## Running the tests
+
+The package contains Edit Mode and Play Mode tests in `Tests/`. To run them in a project that uses the package, list the package under `testables` in `Packages/manifest.json`:
+
+```json
+"testables": [
+  "com.labstreaminglayer.lsl4unity"
+]
+```
+
+Then open the Test Runner window (Window > General > Test Runner). To run the tests from the command line:
+
+```
+Unity -batchmode -projectPath <project> -runTests -testPlatform EditMode -testResults editmode.xml
+Unity -batchmode -projectPath <project> -runTests -testPlatform PlayMode -testResults playmode.xml
+```
+
+The tests in `Tests/Runtime` also run in a player. This checks the native calls under IL2CPP, which marshals them differently from the Editor. Save `{ "scriptingBackend": "IL2CPP" }` as `il2cpp.json` and run, with the build target of your platform:
+
+```
+Unity -batchmode -projectPath <project> -runTests -testPlatform StandaloneWindows64 -testSettingsFile il2cpp.json -testResults player.xml
+```
+
+The tests create short-lived LSL streams whose names start with `lsl4unity`. Other LSL applications on the network can see these streams while the tests run.
