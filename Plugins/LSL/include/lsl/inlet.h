@@ -86,6 +86,7 @@ extern LIBLSL_C_API void lsl_open_stream(lsl_inlet in, double timeout, int32_t *
 * interested in data from a source (temporarily or not) but keeps the outlet alive,
 * it should call lsl_close_stream() to not waste unnecessary system and network
 * resources.
+* The stream can subsequently be reopened with lsl_open_stream() or a pull call.
 */
 extern LIBLSL_C_API void lsl_close_stream(lsl_inlet in);
 
@@ -116,9 +117,11 @@ extern LIBLSL_C_API double lsl_time_correction(lsl_inlet in, double timeout, int
 /** @copydoc lsl_time_correction()
  * @param remote_time The current time of the remote computer that was used to generate this
  * time_correction.
- * If desired, the client can fit time_correction vs remote_time to improve the real-time
- * time_correction further.
  * @param uncertainty The maximum uncertainty of the given time correction.
+ *
+ * With `[tuning] TimeDriftWindow` > 0 (default 60 s) the returned correction is a robust line fit
+ * over the recent measurements, evaluated at the time of the call; `remote_time` is aligned to the
+ * same instant while `uncertainty` still describes the most recent measurement.
  */
 extern LIBLSL_C_API double lsl_time_correction_ex(lsl_inlet in, double *remote_time, double *uncertainty, double timeout, int32_t *ec);
 
@@ -168,14 +171,24 @@ extern LIBLSL_C_API double lsl_pull_sample_d(lsl_inlet in, double *buffer, int32
 extern LIBLSL_C_API double lsl_pull_sample_l(lsl_inlet in, int64_t *buffer, int32_t buffer_elements, double timeout, int32_t *ec);
 extern LIBLSL_C_API double lsl_pull_sample_i(lsl_inlet in, int32_t *buffer, int32_t buffer_elements, double timeout, int32_t *ec);
 extern LIBLSL_C_API double lsl_pull_sample_s(lsl_inlet in, int16_t *buffer, int32_t buffer_elements, double timeout, int32_t *ec);
-extern LIBLSL_C_API double lsl_pull_sample_c(lsl_inlet in, char *buffer, int32_t buffer_elements, double timeout, int32_t *ec);
+extern LIBLSL_C_API double lsl_pull_sample_c(lsl_inlet in, int8_t *buffer, int32_t buffer_elements, double timeout, int32_t *ec);
+/**
+ * @note If this function returns a nonzero time stamp, call lsl_destroy_string()
+ * for each string in @p buffer.
+ * If no sample is available, this function does not modify @p buffer.
+ */
 extern LIBLSL_C_API double lsl_pull_sample_str(lsl_inlet in, char **buffer, int32_t buffer_elements, double timeout, int32_t *ec);
 ///@}
 
 /** @copydoc lsl_pull_sample_f
  * These strings may contains 0's, therefore the lengths are read into the buffer_lengths array.
  * @param buffer_lengths
- * A pointer to an array that holds the resulting lengths for each returned binary string.*/
+ * A pointer to an array that holds the resulting lengths for each returned binary string.
+ * @note If this function returns a nonzero time stamp, call lsl_destroy_string()
+ * for each string in @p buffer.
+ * If no sample is available, this function does not modify @p buffer or
+ * @p buffer_lengths.
+ */
 extern LIBLSL_C_API double lsl_pull_sample_buf(lsl_inlet in, char **buffer, uint32_t *buffer_lengths, int32_t buffer_elements, double timeout, int32_t *ec);
 
 /**
@@ -233,8 +246,15 @@ extern LIBLSL_C_API unsigned long lsl_pull_chunk_d(lsl_inlet in, double *data_bu
 extern LIBLSL_C_API unsigned long lsl_pull_chunk_l(lsl_inlet in, int64_t *data_buffer, double *timestamp_buffer, unsigned long data_buffer_elements, unsigned long timestamp_buffer_elements, double timeout, int32_t *ec);
 extern LIBLSL_C_API unsigned long lsl_pull_chunk_i(lsl_inlet in, int32_t *data_buffer, double *timestamp_buffer, unsigned long data_buffer_elements, unsigned long timestamp_buffer_elements, double timeout, int32_t *ec);
 extern LIBLSL_C_API unsigned long lsl_pull_chunk_s(lsl_inlet in, int16_t *data_buffer, double *timestamp_buffer, unsigned long data_buffer_elements, unsigned long timestamp_buffer_elements, double timeout, int32_t *ec);
-extern LIBLSL_C_API unsigned long lsl_pull_chunk_c(lsl_inlet in, char *data_buffer, double *timestamp_buffer, unsigned long data_buffer_elements, unsigned long timestamp_buffer_elements, double timeout, int32_t *ec);
-extern LIBLSL_C_API unsigned long lsl_pull_chunk_str(lsl_inlet in, char **data_buffer, double *timestamp_buffer, unsigned long data_buffer_elements, unsigned long timestamp_buffer_elements, double timeout, int32_t *ec);
+extern LIBLSL_C_API unsigned long lsl_pull_chunk_c(lsl_inlet in, int8_t *data_buffer, double *timestamp_buffer, unsigned long data_buffer_elements, unsigned long timestamp_buffer_elements, double timeout, int32_t *ec);
+/**
+ * Pull a chunk of data into an array of strings.
+ * Only the first `return value` entries of data_buffer are allocated and must be freed with
+ * lsl_destroy_string(); remaining entries are set to NULL.
+ */
+extern LIBLSL_C_API unsigned long lsl_pull_chunk_str(lsl_inlet in, char **data_buffer,
+	double *timestamp_buffer, unsigned long data_buffer_elements,
+	unsigned long timestamp_buffer_elements, double timeout, int32_t *ec);
 
 ///@}
 
@@ -242,6 +262,9 @@ extern LIBLSL_C_API unsigned long lsl_pull_chunk_str(lsl_inlet in, char **data_b
  * Pull a chunk of data from the inlet and read it into an array of binary strings.
  *
  * These strings may contains 0's, therefore the lengths are read into the lengths_buffer array.
+ * Only the first `return value` entries of data_buffer are allocated and must be freed with
+ * lsl_destroy_string(); remaining entries are set to NULL.
+ * The remaining entries of lengths_buffer are set to 0.
  * Handles type checking & conversion.
  * IMPORTANT: Note that the provided data buffer size is measured in channel values (e.g., floats)
  * rather than in samples.
