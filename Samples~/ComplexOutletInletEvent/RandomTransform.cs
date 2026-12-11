@@ -28,7 +28,11 @@ namespace LSL4Unity.Samples.Complex
             if (elapsed_time >= ResetInterval)
             {
                 gameObject.transform.position = start_position;
+#if UNITY_6000_0_OR_NEWER
+                rb.linearVelocity = new Vector3(Random.Range(-2.0f, 2.0f), Random.Range(-2.0f, 2.0f), Random.Range(-2.0f, 2.0f));
+#else
                 rb.velocity = new Vector3(Random.Range(-2.0f, 2.0f), Random.Range(-2.0f, 2.0f), Random.Range(-2.0f, 2.0f));
+#endif
                 rb.angularVelocity = new Vector3(Random.Range(-6.0f, 6.0f), Random.Range(-6.0f, 6.0f), Random.Range(-6.0f, 6.0f));
                 elapsed_time = 0.0f;
             }
