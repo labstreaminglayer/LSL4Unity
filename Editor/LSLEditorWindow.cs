@@ -13,7 +13,12 @@ namespace LSL4Unity.EditorExtensions
         private const string clickLookUpFirst = "Click lookup first";
         private const string nStreamsFound = " Streams found";
 
-        private List<string> listNamesOfStreams = new List<string>();
+        // Seconds between resolver queries. OnGUI runs several times per frame, so it must not query liblsl itself.
+        private const double RefreshInterval = 1.0;
+        private double nextRefresh;
+
+        // One row per stream: name, type, hostname, nominal rate.
+        private readonly List<string[]> streamRows = new List<string[]>();
 
         private Vector2 scrollVector;
         private string streamLookUpResult;
@@ -23,6 +28,8 @@ namespace LSL4Unity.EditorExtensions
 
         public void Init()
         {
+            if (resolver != null)
+                resolver.Dispose();
             resolver = new ContinuousResolver();
 
             var libVersion = LSL.LSL.library_version();
@@ -38,14 +45,29 @@ namespace LSL4Unity.EditorExtensions
             this.titleContent = new GUIContent("LSL Utility");
         }
 
-        StreamInfo[] streamInfos = null;
+        void Update()
+        {
+            if (resolver == null || EditorApplication.timeSinceStartup < nextRefresh)
+                return;
+            nextRefresh = EditorApplication.timeSinceStartup + RefreshInterval;
+            UpdateStreams();
+            Repaint();
+        }
+
+        void OnDestroy()
+        {
+            // Stop the background resolve when the window closes.
+            if (resolver != null)
+            {
+                resolver.Dispose();
+                resolver = null;
+            }
+        }
 
         void OnGUI()
         {
             if (resolver == null)
                 Init();
-
-            UpdateStreams();
 
             EditorGUILayout.BeginVertical();
 
@@ -73,10 +95,8 @@ namespace LSL4Unity.EditorExtensions
             EditorGUILayout.LabelField("Data Rate", EditorStyles.boldLabel, fieldWidth);
             EditorGUILayout.EndHorizontal();
 
-            foreach (var item in listNamesOfStreams)
+            foreach (var s in streamRows)
             {
-                string[] s = item.Split(' ');
-
                 EditorGUILayout.BeginHorizontal();
 
                 EditorGUILayout.LabelField(new GUIContent(s[0], s[0]), fieldWidth);
@@ -95,24 +115,17 @@ namespace LSL4Unity.EditorExtensions
 
         private void UpdateStreams()
         {
-            listNamesOfStreams.Clear();
+            streamRows.Clear();
 
-            streamInfos = resolver.results();
-
-            if (streamInfos.Length == 0)
+            StreamInfo[] streamInfos = resolver.results();
+            foreach (var item in streamInfos)
             {
-                streamLookUpResult = noStreamsFound;
-            }
-            else
-            {
-                foreach (var item in streamInfos)
-                {
-                    listNamesOfStreams.Add(string.Format("{0} {1} {2} {3}", item.name(), item.type(), item.hostname(), item.nominal_srate()));
-                }
-
-                streamLookUpResult = listNamesOfStreams.Count + nStreamsFound;
+                // Separate fields, so that names with spaces stay in their column.
+                streamRows.Add(new[] { item.name(), item.type(), item.hostname(), item.nominal_srate().ToString() });
+                item.Dispose();
             }
 
+            streamLookUpResult = streamRows.Count == 0 ? noStreamsFound : streamRows.Count + nStreamsFound;
         }
     }
 
