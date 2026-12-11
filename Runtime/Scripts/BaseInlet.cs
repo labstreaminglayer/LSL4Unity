@@ -247,12 +247,18 @@ namespace LSL4Unity.Utils
         }
     }
 
-    public abstract class InletAStringInlet : ABaseInlet<String>
+    public abstract class AStringInlet : ABaseInlet<String>
     {
         protected override void pullChunk()
         {
             ProcessChunk(inlet.pull_chunk(data_buffer, timestamp_buffer));
         }
+    }
+
+    // The old name of AStringInlet. It remains so that existing subclasses still compile.
+    [Obsolete("Use AStringInlet.")]
+    public abstract class InletAStringInlet : AStringInlet
+    {
     }
 
     public abstract class AShortInlet : ABaseInlet<short>

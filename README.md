@@ -61,6 +61,8 @@ The easiest way is to use the Package Manager window, select the LSL4Unity packa
 
 The samples appear in `Assets/labstreaminglayer for Unity/1.17.0/{sample name}`. Open the sample's scene.
 
+The [manual](Documentation~/LSL4Unity.md) explains how to write inlet and outlet components, receive markers, and stream data that has its own sampling rate. It also covers common problems with stream discovery and native libraries.
+
 ### Simple Inlet Scale Object
 
 This scene uses LSL.cs only, and not any of the Utilitis or helpers that come with LSL4Unity. Thus it demonstrates the minimum required steps to resolve, open, and pull data from an LSL Inlet in Unity.
