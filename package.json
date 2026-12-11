@@ -38,6 +38,11 @@
             "displayName": "ComplexOutletInletEvent",
             "description": "Randomly moving capsule streams out its pose, while a cube sets its pose from a stream, and a flashing pane streams out its colour-change events.",
             "path": "Samples~/ComplexOutletInletEvent"
+        },
+        {
+            "displayName": "TimingProbe",
+            "description": "Measure audio and video stimulus latency against a DAQ (tone + photodiode), with record/analyze scripts in Analysis~.",
+            "path": "Samples~/TimingProbe"
         }
     ]
 }
