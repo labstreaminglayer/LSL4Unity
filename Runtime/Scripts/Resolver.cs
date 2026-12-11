@@ -43,6 +43,16 @@ namespace LSL4Unity.Utils
             StartCoroutine(resolveContinuously());
         }
 
+        private void OnDestroy()
+        {
+            // Stop the background resolve now instead of when the garbage collector finalizes it.
+            if (resolver != null)
+            {
+                resolver.Dispose();
+                resolver = null;
+            }
+        }
+
         public bool IsStreamAvailable(out StreamInfo info, string streamName = "", string streamType = "", string hostName = "")
         {
             var result = knownStreams.Where(i =>

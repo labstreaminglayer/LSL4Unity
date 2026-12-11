@@ -123,6 +123,16 @@ namespace LSL4Unity.Utils
             pushSample();
             yield return null;
         }
+
+        protected virtual void OnDestroy()
+        {
+            // Close the outlet now. Otherwise it stays visible on the network until the garbage collector finalizes it.
+            if (outlet != null)
+            {
+                outlet.Dispose();
+                outlet = null;
+            }
+        }
     }
 
     public abstract class AFloatOutlet : ABaseOutlet<float>
