@@ -26,13 +26,14 @@ def to_recorder_clock(values, offsets):
     """Map times from a stream's source clock to the recorder clock with its time_correction() history."""
     if len(offsets) == 0:
         return values
-    if len(offsets) < 3:
+    if len(offsets) < 2:
         return values + np.median(offsets[:, 1])
-    t0 = offsets[0, 0]
-    slope, intercept = np.polyfit(offsets[:, 0] - t0, offsets[:, 1], 1)
-    # The fit is over recorder time, and source clocks can have a very different epoch: map roughly first.
+    # Interpolate rather than fit one line: NTP slewing either clock (chrony, w32time) bends the
+    # offset mid-recording, and a single fit puts that bend straight into the latencies.
+    # The offsets are indexed by recorder time, and source clocks can have a very different epoch:
+    # map roughly first.
     approx = values + np.median(offsets[:, 1])
-    return values + intercept + slope * (approx - t0)
+    return values + np.interp(approx, offsets[:, 0], offsets[:, 1])
 
 
 def detect_onsets(t, x, frac=0.3, refractory=0.3):
