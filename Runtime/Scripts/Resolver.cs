@@ -49,7 +49,7 @@ namespace LSL4Unity.Utils
 
             (streamName == "" || i.name().Equals(streamName)) &&
             (streamType == "" || i.type().Equals(streamType)) &&
-            (hostName == "" || i.type().Equals(hostName))
+            (hostName == "" || i.hostname().Equals(hostName))
             );
 
             if (result.Any())
@@ -68,36 +68,52 @@ namespace LSL4Unity.Utils
         {
             // We don't bother checking the resolver unless we have any registered callbacks.
             //  This gives other objects time to setup and register before streams go into knownStreams!
-            while (Resolve)
+            // Keep polling while nobody is subscribed, so that objects that subscribe later still get callbacks.
+            while (true)
             {
-                var results = resolver.results();
-
-                foreach (var item in knownStreams)
+                if (!Resolve)
                 {
-                    if (!results.Any(r => r.name().Equals(item.name())))
-                    {
-                        OnStreamLost?.Invoke(item);
-                    }
+                    yield return new WaitForSecondsRealtime(0.1f);
+                    continue;
+                }
+
+                var results = resolver.results();
+                // Read each name once: every name() call crosses into liblsl and allocates a string.
+                var resultNames = new string[results.Length];
+                for (int i = 0; i < results.Length; i++)
+                    resultNames[i] = results[i].name();
+                var resultNameSet = new HashSet<string>(resultNames);
+
+                var lostStreams = knownStreams.Where(s => !resultNameSet.Contains(s.name())).ToList();
+                foreach (var item in lostStreams)
+                {
+                    OnStreamLost?.Invoke(item);
                 }
 
                 // remove lost streams from cache
-                knownStreams.RemoveAll(s => !results.Any(r => r.name().Equals(s.name())));
+                knownStreams.RemoveAll(lostStreams.Contains);
 
                 // add new found streams to the cache
-                foreach (var item in results)
+                var knownNames = new HashSet<string>(knownStreams.Select(s => s.name()));
+                for (int i = 0; i < results.Length; i++)
                 {
-                    if (!knownStreams.Any(s => s.name() == item.name() ))
+                    var item = results[i];
+                    if (knownNames.Add(resultNames[i]))
                     {
-                        Debug.Log(string.Format("Found new Stream {0}", item.name()));
+                        Debug.Log(string.Format("Found new Stream {0}", resultNames[i]));
                         // var newStreamInfo = new StreamInfoWrapper(item);
                         knownStreams.Add(item);  // newStreamInfo);
                         OnStreamFound?.Invoke(item);  // newStreamInfo);
+                    }
+                    else
+                    {
+                        // Already known: this handle never reaches user code, so free it now instead of in the finalizer.
+                        item.Dispose();
                     }
                 }
 
                 yield return new WaitForSecondsRealtime(0.1f);
             }
-            yield return null;
         }
     }
 }
