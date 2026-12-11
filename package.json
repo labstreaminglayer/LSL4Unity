@@ -4,6 +4,20 @@
     "description": "labstreaminglayer for Unity",
     "displayName": "labstreaminglayer for Unity",
     "unity": "2020.3",
+    "license": "MIT",
+    "licensesUrl": "https://github.com/labstreaminglayer/LSL4Unity/blob/master/LICENSE",
+    "keywords": [
+        "lsl",
+        "labstreaminglayer",
+        "lab streaming layer",
+        "eeg",
+        "neuroscience",
+        "biosignals"
+    ],
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/labstreaminglayer/LSL4Unity.git"
+    },
     "author": {
         "name": "Chadwick Boulay",
         "email": "chadwick.boulay@gmail.com"
