@@ -25,21 +25,26 @@ def main():
     args = p.parse_args()
 
     names = PROBE + [args.daq] + args.extra
-    inlets = {}
+    inlets, infos = {}, {}
     deadline = time.monotonic() + args.wait
     while len(inlets) < len(names) and time.monotonic() < deadline:
         for info in pylsl.resolve_streams(wait_time=1.0):
-            if info.name() in names and info.name() not in inlets:
-                inlets[info.name()] = pylsl.StreamInlet(info, max_buflen=360, recover=False)
-                print(f"found {info.name()} on {info.hostname()}", flush=True)
+            n = info.name()
+            if n not in names or n in inlets:
+                continue
+            # Open right away: a device that restarts leaves a stale entry that only fails here, and is found again later.
+            inlet = pylsl.StreamInlet(info, max_buflen=360, recover=False)
+            try:
+                inlet.open_stream(timeout=5)
+                infos[n] = inlet.info(timeout=5)  # the full header; it cannot be read once the stream is lost
+            except (pylsl.util.TimeoutError, pylsl.util.LostError):
+                print(f"{n} on {info.hostname()} did not answer; looking again", flush=True)
+                continue
+            inlets[n] = inlet
+            print(f"found {n} on {info.hostname()}", flush=True)
     missing = set(names) - set(inlets)
     if missing:
         raise SystemExit(f"streams not found: {sorted(missing)}")
-
-    infos = {}
-    for n, inlet in inlets.items():
-        inlet.open_stream(timeout=10)
-        infos[n] = inlet.info(timeout=10)  # the full header; it cannot be read once the stream is lost
     data = {n: [] for n in inlets}
     stamps = {n: [] for n in inlets}
     offsets = {n: [] for n in inlets}
