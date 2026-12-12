@@ -109,6 +109,26 @@ namespace LSL4Unity.Tests
         }
 
         [UnityTest]
+        public IEnumerator MarkerInlet_ReceivesIrregularStringStream()
+        {
+            string name = NewName();
+            var outlet = new StreamOutlet(new StreamInfo(name, "Markers", 1, LSL.LSL.IRREGULAR_RATE, channel_format_t.cf_string, name));
+            handles.Add(outlet);
+            var inlet = Add<RecordingMarkerInlet>("inlet");
+            inlet.StreamName = name;
+            inlet.StreamType = "Markers";
+            inlet.moment = MomentForSampling.Update;
+            // An inlet receives only the samples pushed after it connects.
+            yield return WaitUntil(() => outlet.have_consumers(), 10f);
+            Assert.That(outlet.have_consumers(), Is.True, "inlet connected");
+            var sent = new[] { "start", "stimulus", "stop" };
+            foreach (var marker in sent)
+                outlet.push_sample(new[] { marker });
+            yield return WaitUntil(() => inlet.Markers.Count >= sent.Length, 10f);
+            Assert.That(inlet.Markers, Is.EqualTo(sent));
+        }
+
+        [UnityTest]
         public IEnumerator Inlet_Destroyed_ResolverDoesNotCallIt()
         {
             string type = "lsl4unity-test-" + Guid.NewGuid().ToString("N");
