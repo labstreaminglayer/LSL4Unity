@@ -90,6 +90,22 @@ Thus the cube should move the same as the capsule, except delayed by the capsule
 A plane changes its colours occassionally (every ~3.4 seconds). The colour change events also stream out a marker string of the new colour.
 The marker is sent out using WaitForEndOfFrame, so its timestamp should be as close as possible to the actual colour change on-screen.
 
+## Android (Meta Quest, Pico, phones)
+
+The package contains liblsl for the Android application binary interfaces `arm64-v8a`, `armeabi-v7a`, and `x86_64`. Unity packages the libraries that match the Target Architectures in the Player Settings.
+
+The package prepares Android builds in two ways:
+
+* It adds the `INTERNET` and `CHANGE_WIFI_MULTICAST_STATE` permissions to the Android manifest. With the default Internet Access setting (Auto), Unity adds `INTERNET` to non-development builds only when scripts use a managed networking API, and liblsl opens its sockets in native code. Without `INTERNET`, liblsl cannot open sockets and throws `LSL.InternalException`.
+* It acquires a Wi-Fi multicast lock when the app starts. Android drops multicast packets over Wi-Fi unless an app holds this lock. LSL uses multicast to discover streams, so without the lock the app finds no streams and other computers do not see its outlets.
+
+Standalone headsets such as Meta Quest and Pico need these Player Settings (Other Settings):
+
+1. Set Scripting Backend to IL2CPP. Unity supports ARM64 only with IL2CPP.
+2. Enable ARM64 under Target Architectures.
+
+The device and the computer that runs the other LSL applications must be in the same subnet. Many guest and public Wi-Fi networks isolate clients from each other, which blocks LSL. The firewall of the computer must allow LSL traffic. If discovery still fails, add the IP address of the device to `KnownPeers` in the `lsl_api.cfg` of the computer. The [network connectivity guide](https://labstreaminglayer.readthedocs.io/info/network-connectivity.html) lists the ports and configuration options.
+
 ## Running the tests
 
 The package contains Edit Mode and Play Mode tests in `Tests/`. To run them in a project that uses the package, list the package under `testables` in `Packages/manifest.json`:
