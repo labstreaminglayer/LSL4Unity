@@ -75,7 +75,7 @@ If the device has its own SDK, a separate process that streams the device data o
 * LSL discovers streams with UDP multicast and broadcast packets. Both computers must be in the same subnet, and the firewalls must allow LSL traffic.
 * Check with [LabRecorder](https://github.com/labstreaminglayer/App-LabRecorder/releases) on each computer whether the streams are visible outside Unity.
 * If multicast does not reach the other computer, list its address under `KnownPeers` in `lsl_api.cfg`. The [network connectivity guide](https://labstreaminglayer.readthedocs.io/info/network-connectivity.html) and the [configuration file reference](https://labstreaminglayer.readthedocs.io/info/lslapicfg.html) describe the options and where liblsl looks for the file.
-* On macOS, inlets in Unity can fail to resolve streams that other applications see ([#56](https://github.com/labstreaminglayer/LSL4Unity/issues/56)).
+* On macOS 15 and newer, the Unity Editor and each built player need the Local Network permission. Without it, they resolve only streams on the same computer, and other computers do not see their outlets. macOS asks for the permission the first time an app with a window uses the local network. Click Allow, or turn the app on later in System Settings > Privacy & Security > Local Network. The Editor in batch mode never asks, so open it with a window once to get the prompt. This is the likely cause of [#56](https://github.com/labstreaminglayer/LSL4Unity/issues/56).
 
 ### DllNotFoundException or duplicate type errors
 
