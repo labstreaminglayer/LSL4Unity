@@ -48,18 +48,18 @@ Without the CLI, add the registry and the package to `<your project folder>/Pack
     }
   ],
   "dependencies": {
-    "com.labstreaminglayer.lsl4unity": "1.17.0"
+    "com.labstreaminglayer.lsl4unity": "1.18.0"
   }
 }
 ```
 
-OpenUPM builds a version for each Git tag whose version matches the `version` field in `package.json`, for example `v1.17.0`.
+OpenUPM builds a version for each Git tag whose version matches the `version` field in `package.json`, for example `v1.18.0`.
 
 ## Using LSL4Unity
 
 The easiest way is to use the Package Manager window, select the LSL4Unity package, and choose to Import one or more of the Samples.
 
-The samples appear in `Assets/labstreaminglayer for Unity/1.17.0/{sample name}`. Open the sample's scene.
+The samples appear in `Assets/labstreaminglayer for Unity/1.18.0/{sample name}`. Open the sample's scene.
 
 The [manual](Documentation~/LSL4Unity.md) explains how to write inlet and outlet components, receive markers, and stream data that has its own sampling rate. It also covers common problems with stream discovery and native libraries.
 
