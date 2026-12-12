@@ -289,6 +289,15 @@ public:
 	std::string uid() const { return lsl_get_uid(obj.get()); }
 
 	/**
+	 * Reset the unique ID of the stream to a new random value.
+	 *
+	 * This can be used to assign a UID to a stream_info that does not yet have one (e.g., one
+	 * constructed locally and not obtained from an inlet).
+	 * @return The new UID.
+	 */
+	std::string reset_uid() { return lsl_reset_uid(obj.get()); }
+
+	/**
 	 * Session ID for the given stream.
 	 *
 	 * The session id is an optional human-assigned identifier of the recording session.
@@ -400,7 +409,9 @@ public:
 		lsl_transport_options_t flags = transp_default)
 		: channel_count(info.channel_count()), sample_rate(info.nominal_srate()),
 		  obj(lsl_create_outlet_ex(info.handle().get(), chunk_size, max_buffered, flags),
-			  &lsl_destroy_outlet) {}
+			  &lsl_destroy_outlet) {
+		if (obj == nullptr) throw std::invalid_argument(lsl_last_error());
+	}
 
 	// ========================================
 	// === Pushing a sample into the outlet ===
@@ -466,8 +477,11 @@ public:
 	void push_sample(const int16_t *data, double timestamp = 0.0, bool pushthrough = true) {
 		lsl_push_sample_stp(obj.get(), (data), timestamp, pushthrough);
 	}
-	void push_sample(const char *data, double timestamp = 0.0, bool pushthrough = true) {
+	void push_sample(const int8_t *data, double timestamp = 0.0, bool pushthrough = true) {
 		lsl_push_sample_ctp(obj.get(), (data), timestamp, pushthrough);
+	}
+	void push_sample(const char *data, double timestamp = 0.0, bool pushthrough = true) {
+		lsl_push_sample_ctp(obj.get(), reinterpret_cast<const int8_t *>(data), timestamp, pushthrough);
 	}
 	void push_sample(const std::string *data, double timestamp = 0.0, bool pushthrough = true) {
 		std::vector<uint32_t> lengths(channel_count);
@@ -669,9 +683,14 @@ public:
 		double timestamp = 0.0, bool pushthrough = true) {
 		lsl_push_chunk_stp(obj.get(), buffer, static_cast<unsigned long>(buffer_elements), timestamp, pushthrough);
 	}
-	void push_chunk_multiplexed(const char *buffer, std::size_t buffer_elements,
+	void push_chunk_multiplexed(const int8_t *buffer, std::size_t buffer_elements,
 		double timestamp = 0.0, bool pushthrough = true) {
 		lsl_push_chunk_ctp(obj.get(), buffer, static_cast<unsigned long>(buffer_elements), timestamp, pushthrough);
+	}
+	void push_chunk_multiplexed(const char *buffer, std::size_t buffer_elements,
+		double timestamp = 0.0, bool pushthrough = true) {
+		lsl_push_chunk_ctp(obj.get(), reinterpret_cast<const int8_t *>(buffer),
+			static_cast<unsigned long>(buffer_elements), timestamp, pushthrough);
 	}
 	void push_chunk_multiplexed(const std::string *buffer, std::size_t buffer_elements,
 		double timestamp = 0.0, bool pushthrough = true) {
@@ -725,10 +744,15 @@ public:
 		lsl_push_chunk_stnp(obj.get(), data_buffer, static_cast<unsigned long>(data_buffer_elements),
 			(timestamp_buffer), pushthrough);
 	}
-	void push_chunk_multiplexed(const char *data_buffer, const double *timestamp_buffer,
+	void push_chunk_multiplexed(const int8_t *data_buffer, const double *timestamp_buffer,
 		std::size_t data_buffer_elements, bool pushthrough = true) {
 		lsl_push_chunk_ctnp(obj.get(), data_buffer, static_cast<unsigned long>(data_buffer_elements),
 			(timestamp_buffer), pushthrough);
+	}
+	void push_chunk_multiplexed(const char *data_buffer, const double *timestamp_buffer,
+		std::size_t data_buffer_elements, bool pushthrough = true) {
+		lsl_push_chunk_ctnp(obj.get(), reinterpret_cast<const int8_t *>(data_buffer),
+			static_cast<unsigned long>(data_buffer_elements), (timestamp_buffer), pushthrough);
 	}
 
 	void push_chunk_multiplexed(const std::string *data_buffer, const double *timestamp_buffer,
@@ -769,7 +793,7 @@ public:
 
 	/// Return a shared pointer to pass to C-API functions that aren't wrapped yet
 	///
-	/// Example: @code lsl_push_chunk_buft(outlet.handle().get(), data, …); @endcode
+	/// Example: @code lsl_push_chunk_buft(outlet.handle().get(), data, ...); @endcode
 	std::shared_ptr<lsl_outlet_struct_> handle() { return obj; }
 
 	/** Destructor.
@@ -822,7 +846,7 @@ private:
  */
 inline std::vector<stream_info> resolve_streams(double wait_time = 1.0) {
 	lsl_streaminfo buffer[1024];
-	int nres = check_error(lsl_resolve_all(buffer, sizeof(buffer) / sizeof(lsl_streaminfo), wait_time));
+	int32_t nres = check_error(lsl_resolve_all(buffer, sizeof(buffer) / sizeof(lsl_streaminfo), wait_time));
 	return std::vector<stream_info>(&buffer[0], &buffer[nres]);
 }
 
@@ -842,7 +866,7 @@ inline std::vector<stream_info> resolve_streams(double wait_time = 1.0) {
 inline std::vector<stream_info> resolve_stream(const std::string &prop, const std::string &value,
 	int32_t minimum = 1, double timeout = FOREVER) {
 	lsl_streaminfo buffer[1024];
-	int nres = check_error(
+	int32_t nres = check_error(
 		lsl_resolve_byprop(buffer, sizeof(buffer) / sizeof(lsl_streaminfo), prop.c_str(), value.c_str(), minimum, timeout));
 	return std::vector<stream_info>(&buffer[0], &buffer[nres]);
 }
@@ -864,7 +888,7 @@ inline std::vector<stream_info> resolve_stream(const std::string &prop, const st
 inline std::vector<stream_info> resolve_stream(
 	const std::string &pred, int32_t minimum = 1, double timeout = FOREVER) {
 	lsl_streaminfo buffer[1024];
-	int nres =
+	int32_t nres =
 		check_error(lsl_resolve_bypred(buffer, sizeof(buffer) / sizeof(lsl_streaminfo), pred.c_str(), minimum, timeout));
 	return std::vector<stream_info>(&buffer[0], &buffer[nres]);
 }
@@ -908,7 +932,7 @@ public:
 
 	/// Return a shared pointer to pass to C-API functions that aren't wrapped yet
 	///
-	/// Example: @code lsl_pull_sample_buf(inlet.handle().get(), buf, …); @endcode
+	/// Example: @code lsl_pull_sample_buf(inlet.handle().get(), buf, ...); @endcode
 	std::shared_ptr<lsl_inlet_struct_> handle() { return obj; }
 
 	/// Move constructor for stream_inlet
@@ -951,6 +975,7 @@ public:
 	 * interested in data from a source (temporarily or not) but keeps the outlet alive,
 	 * it should call close_stream() to not waste unnecessary system and network
 	 * resources.
+	 * The stream can subsequently be reopened with open_stream() or a pull call.
 	 */
 	void close_stream() { lsl_close_stream(obj.get()); }
 
@@ -983,9 +1008,12 @@ public:
 	}
 	/** @copydoc time_correction(double)
 	 * @param remote_time The current time of the remote computer that was used to generate this
-	 * time_correction. If desired, the client can fit time_correction vs remote_time to improve
-	 * the real-time time_correction further.
+	 * time_correction.
 	 * @param uncertainty The maximum uncertainty of the given time correction.
+	 *
+	 * With `[tuning] TimeDriftWindow` > 0 (default 60 s) the returned correction is a robust line
+	 * fit over the recent measurements, evaluated at the time of the call; `remote_time` is
+	 * aligned to the same instant while `uncertainty` still describes the most recent measurement.
 	 */
 	double time_correction(double *remote_time, double *uncertainty, double timeout = FOREVER) {
 		int32_t ec = 0;
@@ -1024,7 +1052,7 @@ public:
 	 * .time_correction() to it.
 	 * @throws lost_error (if the stream source has been lost).
 	 */
-	template <class T, int N> double pull_sample(T sample[N], double timeout = FOREVER) {
+	template <class T, int32_t N> double pull_sample(T sample[N], double timeout = FOREVER) {
 		return pull_sample(&sample[0], N, timeout);
 	}
 
@@ -1056,6 +1084,10 @@ public:
 		return pull_sample(&sample[0], (int32_t)sample.size(), timeout);
 	}
 	double pull_sample(std::vector<int16_t> &sample, double timeout = FOREVER) {
+		sample.resize(channel_count);
+		return pull_sample(&sample[0], (int32_t)sample.size(), timeout);
+	}
+	double pull_sample(std::vector<int8_t> &sample, double timeout = FOREVER) {
 		sample.resize(channel_count);
 		return pull_sample(&sample[0], (int32_t)sample.size(), timeout);
 	}
@@ -1110,9 +1142,15 @@ public:
 		check_error(ec);
 		return res;
 	}
-	double pull_sample(char *buffer, int32_t buffer_elements, double timeout = FOREVER) {
+	double pull_sample(int8_t *buffer, int32_t buffer_elements, double timeout = FOREVER) {
 		int32_t ec = 0;
 		double res = lsl_pull_sample_c(obj.get(), buffer, buffer_elements, timeout, &ec);
+		check_error(ec);
+		return res;
+	}
+	double pull_sample(char *buffer, int32_t buffer_elements, double timeout = FOREVER) {
+		int32_t ec = 0;
+		double res = lsl_pull_sample_c(obj.get(), reinterpret_cast<int8_t *>(buffer), buffer_elements, timeout, &ec);
 		check_error(ec);
 		return res;
 	}
@@ -1305,11 +1343,21 @@ public:
 		check_error(ec);
 		return res;
 	}
-	std::size_t pull_chunk_multiplexed(char *data_buffer, double *timestamp_buffer,
+	std::size_t pull_chunk_multiplexed(int8_t *data_buffer, double *timestamp_buffer,
 		std::size_t data_buffer_elements, std::size_t timestamp_buffer_elements,
 		double timeout = 0.0) {
 		int32_t ec = 0;
 		std::size_t res = lsl_pull_chunk_c(obj.get(), data_buffer, timestamp_buffer,
+			static_cast<unsigned long>(data_buffer_elements), static_cast<unsigned long>(timestamp_buffer_elements), timeout,
+			&ec);
+		check_error(ec);
+		return res;
+	}
+	std::size_t pull_chunk_multiplexed(char *data_buffer, double *timestamp_buffer,
+		std::size_t data_buffer_elements, std::size_t timestamp_buffer_elements,
+		double timeout = 0.0) {
+		int32_t ec = 0;
+		std::size_t res = lsl_pull_chunk_c(obj.get(), reinterpret_cast<int8_t *>(data_buffer), timestamp_buffer,
 			static_cast<unsigned long>(data_buffer_elements), static_cast<unsigned long>(timestamp_buffer_elements), timeout,
 			&ec);
 		check_error(ec);
@@ -1363,12 +1411,8 @@ public:
 		chunk.reserve(chunk.size() + target * this->channel_count);
 		if (timestamps) timestamps->reserve(timestamps->size() + target);
 		while ((ts = pull_sample(sample, 0.0)) != 0.0) {
-#if LSL_CPP11
 			chunk.insert(chunk.end(), std::make_move_iterator(sample.begin()),
 				std::make_move_iterator(sample.end()));
-#else
-			chunk.insert(chunk.end(), sample.begin(), sample.end());
-#endif
 			if (timestamps) timestamps->push_back(ts);
 		}
 		return true;
@@ -1462,7 +1506,7 @@ public:
 	 */
 	void smoothing_halftime(float value) { check_error(lsl_smoothing_halftime(obj.get(), value)); }
 
-	int get_channel_count() const { return channel_count; }
+	int32_t get_channel_count() const { return channel_count; }
 
 private:
 	// The inlet is a non-copyable object.
